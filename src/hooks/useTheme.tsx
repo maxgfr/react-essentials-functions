@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -55,16 +55,18 @@ export function useTheme(): [ThemeMode, () => void, boolean] {
   const [theme, setTheme] = useState<ThemeMode>('light');
   const [mountedComponent, setMountedComponent] = useState(false);
 
+  // Known at once, while the state waits for the next render
+  const latestRef = useRef<ThemeMode>('light');
+
   const themeToggler = useCallback(() => {
-    setTheme((prevTheme) => {
-      const newTheme = prevTheme === 'light' ? 'dark' : 'light';
-      try {
-        window.localStorage.setItem(STORAGE_KEY, newTheme);
-      } catch {
-        // localStorage may not be available
-      }
-      return newTheme;
-    });
+    const newTheme = latestRef.current === 'light' ? 'dark' : 'light';
+    latestRef.current = newTheme;
+    setTheme(newTheme);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, newTheme);
+    } catch {
+      // localStorage may not be available
+    }
   }, []);
 
   useEffect(() => {
@@ -72,6 +74,7 @@ export function useTheme(): [ThemeMode, () => void, boolean] {
 
     const stored = getStoredTheme();
     const initial = stored ?? getSystemTheme();
+    latestRef.current = initial;
     setTheme(initial);
 
     if (!stored) {

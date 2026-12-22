@@ -26,9 +26,6 @@ export function useWebStorage<T>(
   key: string,
   initialValue: T,
 ): [T, (value: T | ((prev: T) => T)) => void, () => void] {
-  const initialValueRef = useRef(initialValue);
-  initialValueRef.current = initialValue;
-
   const [stored, setStored] = useState(() => ({
     key,
     value: readStorage(storageName, key, initialValue),
@@ -41,34 +38,52 @@ export function useWebStorage<T>(
     setStored(current);
   }
 
+  // The latest value and default of each key, for the functions below: a
+  // component may call the ones of a previous key, or several in one batch
+  const latestRef = useRef({ ...current, initialValue });
+  if (latestRef.current.key !== key) {
+    latestRef.current = { ...current, initialValue };
+  }
+  latestRef.current.initialValue = initialValue;
+  const own = latestRef.current;
+
   const setValue = useCallback(
     (value: T | ((prev: T) => T)) => {
-      setStored((prev) => {
-        const previous =
-          prev.key === key
-            ? prev.value
-            : readStorage(storageName, key, initialValueRef.current);
-        const valueToStore =
-          value instanceof Function ? value(previous) : value;
-        try {
-          window[storageName].setItem(key, JSON.stringify(valueToStore));
-        } catch {
-          // The storage may not be available
-        }
-        return { key, value: valueToStore };
-      });
+      const latest = latestRef.current;
+      const previous =
+        latest.key === key
+          ? latest.value
+          : readStorage(storageName, key, own.initialValue);
+      const valueToStore = value instanceof Function ? value(previous) : value;
+      if (latest.key === key) {
+        latest.value = valueToStore;
+      }
+      // Not in the state updater: React may run it after a later removal
+      try {
+        window[storageName].setItem(key, JSON.stringify(valueToStore));
+      } catch {
+        // The storage may not be available
+      }
+      setStored((prev) =>
+        prev.key === key ? { key, value: valueToStore } : prev,
+      );
     },
-    [storageName, key],
+    [storageName, key, own],
   );
 
   const removeValue = useCallback(() => {
+    const latest = latestRef.current.key === key ? latestRef.current : own;
+    const defaultValue = latest.initialValue;
+    latest.value = defaultValue;
     try {
       window[storageName].removeItem(key);
     } catch {
       // The storage may not be available
     }
-    setStored({ key, value: initialValue });
-  }, [storageName, key, initialValue]);
+    setStored((prev) =>
+      prev.key === key ? { key, value: defaultValue } : prev,
+    );
+  }, [storageName, key, own]);
 
   return [current.value, setValue, removeValue];
 }

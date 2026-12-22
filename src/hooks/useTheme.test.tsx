@@ -88,4 +88,20 @@ describe('useTheme', () => {
 
     localStorage.setItem = originalSetItem;
   });
+
+  it.each([
+    { toggles: 1, saved: 'dark' },
+    { toggles: 2, saved: 'light' },
+  ])(
+    'should save every toggle made just before an unmount: $toggles',
+    ({ toggles, saved }) => {
+      localStorage.setItem('theme', 'light');
+      const { result, unmount } = renderHook(() => useTheme());
+      act(() => {
+        for (let i = 0; i < toggles; i++) result.current[1]();
+        unmount();
+      });
+      expect(localStorage.getItem('theme')).toBe(saved);
+    },
+  );
 });
