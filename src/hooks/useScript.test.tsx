@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useScript } from './useScript';
 
@@ -205,5 +206,85 @@ describe('useScript with a shared script', () => {
     document.body.appendChild(script);
     renderHook(() => useScript(url)).unmount();
     expect(document.body.contains(script)).toBe(true);
+  });
+
+  const addToPage = () => {
+    const script = document.createElement('script');
+    script.src = url;
+    document.body.appendChild(script);
+    return script;
+  };
+  const tags = () => document.querySelectorAll('script').length;
+
+  it.each(['load', 'error'])(
+    'should remember the %s of a script that the page added',
+    (type) => {
+      addToPage();
+      const first = renderHook(() => useScript(url));
+      const status = type === 'load' ? 'ready' : 'error';
+      fire(type);
+      expect(first.result.current).toBe(status);
+      expect(renderHook(() => useScript(url)).result.current).toBe(status);
+      first.unmount();
+      expect(renderHook(() => useScript(url)).result.current).toBe(status);
+    },
+  );
+
+  it('should learn the outcome after the component that followed it left', () => {
+    addToPage();
+    renderHook(() => useScript(url)).unmount();
+    fire('load');
+    expect(renderHook(() => useScript(url)).result.current).toBe('ready');
+  });
+
+  it('should keep the script while another component uses it', () => {
+    const creator = renderHook(() => useScript(url));
+    const second = renderHook(() => useScript(url));
+    creator.unmount();
+    expect(tags()).toBe(1);
+    fire('load');
+    expect(second.result.current).toBe('ready');
+    second.unmount();
+    expect(tags()).toBe(0);
+  });
+
+  it.each([true, false])(
+    'should keep the script that one component asks to keep (creator first: %p)',
+    (creatorFirst) => {
+      const creator = renderHook(() => useScript(url));
+      const keeper = renderHook(() =>
+        useScript(url, { removeOnUnmount: false }),
+      );
+      fire('load');
+      const order = creatorFirst ? [creator, keeper] : [keeper, creator];
+      order.forEach(({ unmount }) => unmount());
+      expect(tags()).toBe(1);
+      expect(renderHook(() => useScript(url)).result.current).toBe('ready');
+      expect(tags()).toBe(1);
+    },
+  );
+
+  it('should follow the latest removeOnUnmount without a second load', () => {
+    const { rerender, unmount } = renderHook(
+      ({ removeOnUnmount }) => useScript(url, { removeOnUnmount }),
+      { initialProps: { removeOnUnmount: true } },
+    );
+    const script = document.querySelector('script');
+    rerender({ removeOnUnmount: false });
+    rerender({ removeOnUnmount: true });
+    expect(document.querySelector('script')).toBe(script);
+    unmount();
+    expect(tags()).toBe(0);
+  });
+
+  it('should leave one script in Strict Mode, and none after unmount', () => {
+    const { result, unmount } = renderHook(() => useScript(url), {
+      wrapper: StrictMode,
+    });
+    expect(tags()).toBe(1);
+    fire('load');
+    expect(result.current).toBe('ready');
+    unmount();
+    expect(tags()).toBe(0);
   });
 });

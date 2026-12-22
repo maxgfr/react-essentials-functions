@@ -11,22 +11,48 @@ export type UseScriptOptions = {
    */
   onError?: () => void;
   /**
-   * Whether to remove the script tag when the component unmounts
+   * Whether the script tag may be removed when the component unmounts. A tag
+   * added by the hook goes away with its last component, unless one of them
+   * asked to keep it
    * @default true
    */
   removeOnUnmount?: boolean;
 };
 
-// A script element does not tell whether it has loaded: remember it
-const settled = new WeakMap<HTMLScriptElement, 'ready' | 'error'>();
+type SharedScript = {
+  /** A script element does not tell whether it has loaded: remember it */
+  outcome?: 'ready' | 'error';
+  /** Number of mounted components that use it */
+  users: number;
+  /** False when the page added it, or when a component asked to keep it */
+  removable: boolean;
+};
 
-function getStatus(script: HTMLScriptElement): 'ready' | 'error' | undefined {
+const sharedScripts = new WeakMap<HTMLScriptElement, SharedScript>();
+
+function share(script: HTMLScriptElement, removable: boolean): SharedScript {
+  let shared = sharedScripts.get(script);
+  if (!shared) {
+    const created: SharedScript = { users: 0, removable };
+    // Not removed with the component: the next one needs the outcome
+    script.addEventListener('load', () => (created.outcome = 'ready'));
+    script.addEventListener('error', () => (created.outcome = 'error'));
+    sharedScripts.set(script, created);
+    shared = created;
+  }
+  return shared;
+}
+
+function getStatus(
+  script: HTMLScriptElement,
+  shared: SharedScript,
+): 'ready' | 'error' | undefined {
   // Only old versions of Internet Explorer and some loaders set readyState
   const { readyState } = script as unknown as { readyState?: string };
   if (readyState === 'complete' || readyState === 'loaded') {
     return 'ready';
   }
-  return settled.get(script);
+  return shared.outcome;
 }
 
 /**
@@ -55,12 +81,12 @@ export function useScript(
   const { onLoad, onError, removeOnUnmount = true } = options;
 
   const [status, setStatus] = useState<UseScriptStatus>('idle');
-  const callbacksRef = useRef({ onLoad, onError });
+  const optionsRef = useRef({ onLoad, onError, removeOnUnmount });
 
-  // Keep callbacks ref updated
+  // Keep the options up to date
   useEffect(() => {
-    callbacksRef.current = { onLoad, onError };
-  }, [onLoad, onError]);
+    optionsRef.current = { onLoad, onError, removeOnUnmount };
+  }, [onLoad, onError, removeOnUnmount]);
 
   useEffect(() => {
     // Find existing script safely (avoid CSS selector injection)
@@ -68,35 +94,32 @@ export function useScript(
       (s) => s.src === url || s.getAttribute('src') === url,
     );
 
-    const knownStatus = existingScript && getStatus(existingScript);
-    if (knownStatus) {
-      setStatus(knownStatus);
-      return;
-    }
-
-    setStatus('loading');
-
     const script = existingScript ?? document.createElement('script');
+    const shared = share(script, !existingScript);
+    shared.users++;
 
     const handleLoad = () => {
       setStatus('ready');
-      callbacksRef.current.onLoad?.();
+      optionsRef.current.onLoad?.();
     };
 
     const handleError = () => {
       setStatus('error');
-      callbacksRef.current.onError?.();
+      optionsRef.current.onError?.();
     };
 
-    script.addEventListener('load', handleLoad);
-    script.addEventListener('error', handleError);
+    const knownStatus = getStatus(script, shared);
+    if (knownStatus) {
+      setStatus(knownStatus);
+    } else {
+      setStatus('loading');
+      script.addEventListener('load', handleLoad);
+      script.addEventListener('error', handleError);
+    }
 
     if (!existingScript) {
       script.src = url;
       script.async = true;
-      // Not removed with the component: the next one needs the outcome
-      script.addEventListener('load', () => settled.set(script, 'ready'));
-      script.addEventListener('error', () => settled.set(script, 'error'));
       document.body.appendChild(script);
     }
 
@@ -104,11 +127,15 @@ export function useScript(
       script.removeEventListener('load', handleLoad);
       script.removeEventListener('error', handleError);
 
-      if (!existingScript && removeOnUnmount && script.parentNode) {
-        script.parentNode.removeChild(script);
+      shared.users--;
+      if (!optionsRef.current.removeOnUnmount) {
+        shared.removable = false;
+      }
+      if (shared.removable && shared.users === 0) {
+        script.remove();
       }
     };
-  }, [url, removeOnUnmount]);
+  }, [url]);
 
   return status;
 }
