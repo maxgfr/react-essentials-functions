@@ -62,4 +62,6 @@ Key patterns used across all hooks:
 
 ## Releases
 
-Automated via `semantic-release` on `main` branch. Commit messages must follow conventional commits (`fix:`, `feat:`, `chore:`, etc.).
+Automated via `semantic-release` on `main` branch, once every CI job of the same commit has passed. Commit messages must follow conventional commits (`fix:`, `feat:`, `chore:`, etc.); `feat!:` and `fix(scope)!:` make a major version.
+
+`scripts/publish.sh` then publishes the tagged version, only when npm answers that it does not have it. If it fails after a release, use "Run workflow" of the publish workflow on that tag.

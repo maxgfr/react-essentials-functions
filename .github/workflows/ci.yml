@@ -1,8 +1,8 @@
 name: CI
 
+# On main, publish.yml runs these jobs and releases only when all of them pass
 on:
-  push:
-    branches: [main]
+  workflow_call:
   pull_request:
     branches: [main]
 
@@ -69,3 +69,30 @@ jobs:
             if (!names.length || names.some((key) => !(key in esm))) process.exit(1);
             console.log('CommonJS and ESM both export', names);
           "
+
+  react-19:
+    # The development dependencies test with React 18
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies with React 19
+        run: pnpm add --save-dev react@19 react-dom@19 @types/react@19 @types/react-dom@19
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
