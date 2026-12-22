@@ -16,7 +16,7 @@ import { useCallback, useEffect, useRef } from 'react';
  *       const response = await safeFetch('https://api.example.com/data');
  *       const data = await response.json();
  *     } catch (error) {
- *       if (error.name !== 'AbortError') {
+ *       if ((error as Error).name !== 'AbortError') {
  *         console.error('Fetch error:', error);
  *       }
  *     }
