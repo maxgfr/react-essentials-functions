@@ -38,9 +38,12 @@ export function useClipboard(options?: {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const attemptRef = useRef(0);
 
   useEffect(() => {
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      attemptRef.current++;
       if (timeoutRef.current !== null) {
         clearTimeout(timeoutRef.current);
       }
@@ -52,18 +55,22 @@ export function useClipboard(options?: {
       if (timeoutRef.current !== null) {
         clearTimeout(timeoutRef.current);
       }
+      // Copies may settle out of order, or after unmount: only the latest counts
+      const attempt = ++attemptRef.current;
 
       try {
         if (typeof navigator === 'undefined' || !navigator.clipboard) {
           throw new Error('Clipboard API is not available');
         }
         await navigator.clipboard.writeText(text);
+        if (attempt !== attemptRef.current) return;
         setCopied(true);
         setError(null);
         timeoutRef.current = setTimeout(() => {
           setCopied(false);
         }, resetDelay);
       } catch (err) {
+        if (attempt !== attemptRef.current) return;
         setCopied(false);
         setError(
           err instanceof Error ? err : new Error('Failed to copy to clipboard'),

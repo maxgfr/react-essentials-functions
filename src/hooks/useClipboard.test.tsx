@@ -143,11 +143,61 @@ describe('useClipboard', () => {
       await result.current.copy('hello');
     });
 
+    expect(jest.getTimerCount()).toBe(1);
     unmount();
+    expect(jest.getTimerCount()).toBe(0);
+  });
 
-    // Should not throw after unmount
-    act(() => {
-      jest.advanceTimersByTime(2000);
+  it('should not start a timeout when a copy ends after unmount', async () => {
+    const { result, unmount } = renderHook(() => useClipboard());
+    await act(async () => {
+      const pending = result.current.copy('hello');
+      unmount();
+      await pending;
+    });
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  describe('with copies that settle out of order', () => {
+    let settle: { resolve: () => void; reject: (error: Error) => void }[];
+
+    beforeEach(() => {
+      settle = [];
+      writeTextMock.mockImplementation(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            settle.push({ resolve, reject });
+          }),
+      );
+    });
+
+    const setup = () => {
+      const { result } = renderHook(() => useClipboard());
+      act(() => {
+        void result.current.copy('first');
+        void result.current.copy('second');
+      });
+      return result;
+    };
+
+    it('should keep the failure of the latest copy', async () => {
+      const result = setup();
+      await act(async () => settle[1].reject(new Error('Denied')));
+      await act(async () => settle[0].resolve());
+      expect(result.current.copied).toBe(false);
+      expect(result.current.error?.message).toBe('Denied');
+    });
+
+    it('should keep the success of the latest copy', async () => {
+      const result = setup();
+      await act(async () => settle[1].resolve());
+      await act(async () => settle[0].reject(new Error('Denied')));
+      expect(result.current.copied).toBe(true);
+      expect(result.current.error).toBeNull();
+      act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(result.current.copied).toBe(false);
     });
   });
 });
