@@ -136,26 +136,49 @@ describe('useClipboard', () => {
     expect(result.current.copied).toBe(false);
   });
 
-  it('should cleanup timeout on unmount', async () => {
-    const { result, unmount } = renderHook(() => useClipboard());
+  describe('on unmount', () => {
+    // React 19 has timers of its own: the delay tells the one of the hook
+    const resetDelay = 1234;
+    let set: jest.SpyInstance;
+    let clear: jest.SpyInstance;
+    const started = () =>
+      set.mock.results.filter((_, i) => set.mock.calls[i][1] === resetDelay);
 
-    await act(async () => {
-      await result.current.copy('hello');
+    beforeEach(() => {
+      set = jest.spyOn(globalThis, 'setTimeout');
+      clear = jest.spyOn(globalThis, 'clearTimeout');
     });
 
-    expect(jest.getTimerCount()).toBe(1);
-    unmount();
-    expect(jest.getTimerCount()).toBe(0);
-  });
+    afterEach(() => {
+      set.mockRestore();
+      clear.mockRestore();
+    });
 
-  it('should not start a timeout when a copy ends after unmount', async () => {
-    const { result, unmount } = renderHook(() => useClipboard());
-    await act(async () => {
-      const pending = result.current.copy('hello');
+    it('should cleanup timeout', async () => {
+      const { result, unmount } = renderHook(() =>
+        useClipboard({ resetDelay }),
+      );
+      await act(async () => {
+        await result.current.copy('hello');
+      });
+      expect(started()).toHaveLength(1);
+      const [{ value: id }] = started();
+      expect(clear).not.toHaveBeenCalledWith(id);
       unmount();
-      await pending;
+      expect(clear).toHaveBeenCalledWith(id);
     });
-    expect(jest.getTimerCount()).toBe(0);
+
+    it('should not start a timeout when a copy ends after it', async () => {
+      const { result, unmount } = renderHook(() =>
+        useClipboard({ resetDelay }),
+      );
+      await act(async () => {
+        const pending = result.current.copy('hello');
+        unmount();
+        await pending;
+      });
+      expect(started()).toHaveLength(0);
+    });
   });
 
   describe('with copies that settle out of order', () => {
