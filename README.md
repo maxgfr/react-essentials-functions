@@ -171,7 +171,7 @@ Hook that debounces a value by a given delay. The debounced value will only upda
 - `T` - The type of the value to debounce
 
 **Parameters:**
-- `value: T` - The value to debounce
+- `value: T` - The value to debounce; a function is passed on, not called
 - `delay: number` - The debounce delay in milliseconds
 
 **Returns:**
@@ -211,10 +211,10 @@ Hook that returns a function which waits for a pause in its calls before it runs
 
 **Parameters:**
 - `callback: (...args) => void` - The function to run; the latest one is always used
-- `delay: number` - The pause to wait for in milliseconds
+- `delay: number` - The pause to wait for in milliseconds; a new delay applies to the next call, and the pending one keeps its own
 
 **Returns:**
-- `DebouncedCallback` - A stable function with the same parameters, and a `cancel()` method that drops the pending call
+- `DebouncedCallback` - A function that stays the same on every render, with the same parameters, and a `cancel()` method that drops the pending call
 
 **Side effects:**
 - Sets a timeout on each call, cleared by the next call and on unmount
@@ -412,7 +412,7 @@ Hook that observes whether a DOM element is visible in the viewport using the In
   - `threshold?: number | number[]` - Threshold(s) at which the callback is invoked (0 to 1)
   - `root?: Element | null` - Element used as the viewport for checking visibility
   - `rootMargin?: string` - Margin around the root element
-  - `freezeOnceVisible?: boolean` - If `true`, stops observing once the element becomes visible
+  - `freezeOnceVisible?: boolean` - If `true`, stops observing once the element becomes visible, and keeps the entry of that moment
 
 **Returns:**
 - `UseIntersectionObserverReturn` - Object containing:
@@ -561,7 +561,7 @@ Hook that syncs state with `localStorage`. Handles JSON serialization/deserializ
 - `T` - The type of the stored value
 
 **Parameters:**
-- `key: string` - The localStorage key
+- `key: string` - The localStorage key; its value is read again when it changes
 - `initialValue: T` - The initial value if nothing is stored
 
 **Returns:**
@@ -569,6 +569,8 @@ Hook that syncs state with `localStorage`. Handles JSON serialization/deserializ
   - The current stored value
   - A setter function (accepts value or updater function)
   - A remove function to clear the key from localStorage
+
+  Both functions stay the same until the key changes. One kept from an earlier key still acts on that key, and leaves the current value alone.
 
 **Side effects:**
 - Reads from `localStorage` on initialization
@@ -609,7 +611,7 @@ Hook for managing a `Map` as React state. Provides convenient methods to manipul
 - `V` - The value type
 
 **Parameters:**
-- `initialEntries?: Iterable<[K, V]>` - Optional initial entries for the Map
+- `initialEntries?: Iterable<[K, V]>` - Optional initial entries for the Map, an iterator included
 
 **Returns:**
 - `UseMapReturn<K, V>` - Object containing:
@@ -838,15 +840,16 @@ Hook to dynamically load external scripts with status tracking and callback supp
 - `options?: UseScriptOptions` - Optional configuration:
   - `onLoad?: () => void` - Callback when script loads successfully
   - `onError?: () => void` - Callback when script fails to load
-  - `removeOnUnmount?: boolean` - Whether to remove script on unmount (default: `true`)
+  - `removeOnUnmount?: boolean` - Whether the script may be removed on unmount (default: `true`)
 
 **Returns:**
 - `UseScriptStatus` - The current status: `'idle' | 'loading' | 'ready' | 'error'`
 
 **Side effects:**
 - Appends a `<script>` tag to `document.body`
-- Removes the script tag on unmount (unless `removeOnUnmount: false`)
-- Reuses a script already on the page: follows it while it loads, and takes its status at once when the hook loaded it before (`onLoad` and `onError` are then not called)
+- Removes a script tag that it added when the last component that uses it unmounts, unless one of them has `removeOnUnmount: false`
+- Reuses a script already on the page: follows it while it loads, and takes its status at once when the hook has seen it load or fail (`onLoad` and `onError` are then not called)
+- A script that the page itself loaded before any component used the hook stays `'loading'`: the browser does not tell that it has loaded
 
 **Example:**
 ```tsx
@@ -876,7 +879,7 @@ Hook that syncs state with `sessionStorage`. Handles JSON serialization/deserial
 - `T` - The type of the stored value
 
 **Parameters:**
-- `key: string` - The sessionStorage key
+- `key: string` - The sessionStorage key; its value is read again when it changes
 - `initialValue: T` - The initial value if nothing is stored
 
 **Returns:**
@@ -884,6 +887,8 @@ Hook that syncs state with `sessionStorage`. Handles JSON serialization/deserial
   - The current stored value
   - A setter function (accepts value or updater function)
   - A remove function to clear the key from sessionStorage
+
+  Both functions stay the same until the key changes. One kept from an earlier key still acts on that key, and leaves the current value alone.
 
 **Side effects:**
 - Reads from `sessionStorage` on initialization
@@ -923,7 +928,7 @@ Hook for managing a `Set` as React state. Provides convenient methods to add, re
 - `T` - The value type
 
 **Parameters:**
-- `initialValues?: Iterable<T>` - Optional initial values for the Set
+- `initialValues?: Iterable<T>` - Optional initial values for the Set, an iterator included
 
 **Returns:**
 - `UseSetReturn<T>` - Object containing:
@@ -1005,7 +1010,7 @@ Hook that limits how often a changing value is passed on. The first change after
 - `T` - The type of the value
 
 **Parameters:**
-- `value: T` - The value to throttle
+- `value: T` - The value to throttle; a function is passed on, not called
 - `interval: number` - The minimum time between two updates in milliseconds
 
 **Returns:**
