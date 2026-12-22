@@ -19,6 +19,7 @@ npm install react-essentials-functions
   - [useClipboard](#useclipboard)
   - [useCounter](#usecounter)
   - [useDebounce](#usedebounce)
+  - [useDebouncedCallback](#usedebouncedcallback)
   - [useDimensions](#usedimensions)
   - [useDocumentTitle](#usedocumenttitle)
   - [useEventListener](#useeventlistener)
@@ -39,6 +40,7 @@ npm install react-essentials-functions
   - [useSessionStorage](#usesessionstorage)
   - [useSet](#useset)
   - [useTheme](#usetheme)
+  - [useThrottle](#usethrottle)
   - [useTimeout](#usetimeout)
   - [useToggle](#usetoggle)
   - [useWindowDimensions](#usewindowdimensions)
@@ -198,6 +200,35 @@ function SearchComponent() {
       placeholder="Search..."
     />
   );
+}
+```
+
+---
+
+### useDebouncedCallback
+
+Hook that returns a function which waits for a pause in its calls before it runs the callback, with the arguments of the last call. Useful to save a draft or send a search while the user types. Use `useDebounce` when you have a value rather than a function.
+
+**Parameters:**
+- `callback: (...args) => void` - The function to run; the latest one is always used
+- `delay: number` - The pause to wait for in milliseconds
+
+**Returns:**
+- `DebouncedCallback` - A stable function with the same parameters, and a `cancel()` method that drops the pending call
+
+**Side effects:**
+- Sets a timeout on each call, cleared by the next call and on unmount
+
+**Example:**
+```tsx
+import { useDebouncedCallback } from 'react-essentials-functions';
+
+function DraftEditor() {
+  const save = useDebouncedCallback((text: string) => {
+    localStorage.setItem('draft', text);
+  }, 500);
+
+  return <textarea onChange={(e) => save(e.target.value)} />;
 }
 ```
 
@@ -966,6 +997,36 @@ function ThemeToggle() {
 
 ---
 
+### useThrottle
+
+Hook that limits how often a changing value is passed on. The first change after a quiet interval goes through at once, and the last one of a burst always arrives.
+
+**Type Parameters:**
+- `T` - The type of the value
+
+**Parameters:**
+- `value: T` - The value to throttle
+- `interval: number` - The minimum time between two updates in milliseconds
+
+**Returns:**
+- `T` - The throttled value
+
+**Example:**
+```tsx
+import { useEventListener, useThrottle } from 'react-essentials-functions';
+import { useState } from 'react';
+
+function ScrollPosition() {
+  const [scrollY, setScrollY] = useState(0);
+  useEventListener('scroll', () => setScrollY(window.scrollY));
+  const throttledScrollY = useThrottle(scrollY, 200);
+
+  return <p>Scrolled {throttledScrollY} px</p>;
+}
+```
+
+---
+
 ### useTimeout
 
 Hook that sets up a declarative `setTimeout`. The timeout is automatically cleared on unmount. Pass `null` as delay to cancel the timeout. Always uses the latest callback.
@@ -1100,6 +1161,7 @@ This library is written in TypeScript and includes full type definitions. All ty
 
 ```ts
 import type {
+  DebouncedCallback,
   Dimensions,
   WindowDimensions,
   ThemeMode,
