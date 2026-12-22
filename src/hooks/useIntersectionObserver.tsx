@@ -89,8 +89,11 @@ export function useIntersectionObserver(
 
     const observer = new IntersectionObserver(
       (entries) => {
-        // Entries are queued in order: the last one is the current state
-        const observerEntry = entries[entries.length - 1];
+        // Entries are queued in order: the last one is the current state, but
+        // an element that was visible in between has been seen
+        const observerEntry =
+          (freezeOnceVisible && entries.find((e) => e.isIntersecting)) ||
+          entries[entries.length - 1];
         setEntry(observerEntry);
         if (freezeOnceVisible && observerEntry.isIntersecting) {
           frozenRef.current = true;
@@ -113,7 +116,15 @@ export function useIntersectionObserver(
     [observe],
   );
 
+  const observeRef = useRef(observe);
+  observeRef.current = observe;
+
   useEffect(() => {
+    // Strict Mode runs the cleanup, then this effect again, and React 18 does
+    // not call the ref again: observe the same node again
+    if (!observerRef.current) {
+      observeRef.current();
+    }
     return cleanup;
   }, [cleanup]);
 

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * Hook that returns true only on the first render.
@@ -21,10 +21,10 @@ import { useRef } from 'react';
 export function useIsFirstRender(): boolean {
   const isFirst = useRef(true);
 
-  if (isFirst.current) {
+  // Not while rendering: Strict Mode renders twice, and React 19 keeps the ref
+  useEffect(() => {
     isFirst.current = false;
-    return true;
-  }
+  }, []);
 
-  return false;
+  return isFirst.current;
 }

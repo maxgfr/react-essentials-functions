@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { render, renderHook, act } from '@testing-library/react';
 import { useIntersectionObserver } from './useIntersectionObserver';
 
@@ -174,13 +175,27 @@ describe('useIntersectionObserver', () => {
 describe('useIntersectionObserver with real rendering', () => {
   type Entries = Partial<IntersectionObserverEntry>[];
   let notify: (entries: Entries) => void;
+  const active = new Set<Element>();
   const create = jest.fn((callback: (entries: Entries) => void) => {
-    notify = callback;
-    return { observe: jest.fn(), disconnect: jest.fn(), unobserve: jest.fn() };
+    let observed: Element | undefined;
+    return {
+      observe: (element: Element) => {
+        observed = element;
+        active.add(element);
+        // Like the real one, a disconnected observer reports nothing more
+        notify = (entries) => observed && callback(entries);
+      },
+      disconnect: () => {
+        if (observed) active.delete(observed);
+        observed = undefined;
+      },
+      unobserve: jest.fn(),
+    };
   });
 
   beforeEach(() => {
     create.mockClear();
+    active.clear();
     (global as Record<string, unknown>).IntersectionObserver = create;
   });
 
@@ -206,5 +221,52 @@ describe('useIntersectionObserver with real rendering', () => {
     const { container } = render(<Box />);
     act(() => notify([{ isIntersecting: false }, { isIntersecting: true }]));
     expect(container).toHaveTextContent('in');
+  });
+
+  function Lazy({ freeze }: { freeze: boolean }) {
+    const { ref, isIntersecting } = useIntersectionObserver({
+      threshold: 0.1,
+      freezeOnceVisible: freeze,
+    });
+    return <div ref={ref}>{isIntersecting ? 'in' : 'out'}</div>;
+  }
+
+  it('should freeze when the element was visible in the same delivery', () => {
+    const { container } = render(<Lazy freeze />);
+    act(() => notify([{ isIntersecting: true }, { isIntersecting: false }]));
+    expect(container).toHaveTextContent('in');
+    expect(active.size).toBe(0);
+  });
+
+  it('should report the last state of a delivery without freeze', () => {
+    const { container } = render(<Lazy freeze={false} />);
+    act(() => notify([{ isIntersecting: true }, { isIntersecting: false }]));
+    expect(container).toHaveTextContent('out');
+    expect(active.size).toBe(1);
+  });
+
+  it('should keep observing in Strict Mode, and stop on unmount', () => {
+    const { container, unmount } = render(
+      <StrictMode>
+        <Lazy freeze={false} />
+      </StrictMode>,
+    );
+    expect([...active]).toEqual([container.firstElementChild]);
+    act(() => notify([{ isIntersecting: true }]));
+    expect(container).toHaveTextContent('in');
+    act(() => notify([{ isIntersecting: false }]));
+    expect(container).toHaveTextContent('out');
+    unmount();
+    expect(active.size).toBe(0);
+  });
+
+  it('should not observe again after a freeze in Strict Mode', () => {
+    const { container, rerender } = render(<Lazy freeze />, {
+      wrapper: StrictMode,
+    });
+    act(() => notify([{ isIntersecting: true }]));
+    rerender(<Lazy freeze />);
+    expect(container).toHaveTextContent('in');
+    expect(active.size).toBe(0);
   });
 });
