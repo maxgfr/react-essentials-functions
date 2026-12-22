@@ -56,4 +56,35 @@ describe('useDebouncedCallback', () => {
     wait(200);
     expect(callback).not.toHaveBeenCalled();
   });
+
+  it('should keep the pending call when the delay changes', () => {
+    const callback = jest.fn();
+    const { result, rerender, unmount } = renderHook(
+      ({ delay }) => useDebouncedCallback(callback, delay),
+      { initialProps: { delay: 100 }, wrapper: StrictMode },
+    );
+    const debounced = result.current;
+    debounced('draft');
+    rerender({ delay: 200 });
+    expect(result.current).toBe(debounced);
+    wait(300);
+    expect(callback.mock.calls).toEqual([['draft']]);
+
+    debounced('next');
+    wait(199);
+    expect(callback).toHaveBeenCalledTimes(1);
+    wait(1);
+    expect(callback).toHaveBeenCalledTimes(2);
+
+    // A pending call is replaced and dropped as usual after a change
+    debounced('old');
+    rerender({ delay: 50 });
+    debounced('new');
+    wait(300);
+    expect(callback.mock.calls.slice(2)).toEqual([['new']]);
+    debounced('late');
+    rerender({ delay: 100 });
+    unmount();
+    expect(jest.getTimerCount()).toBe(0);
+  });
 });

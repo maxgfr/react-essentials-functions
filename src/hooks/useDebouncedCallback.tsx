@@ -13,7 +13,8 @@ export type DebouncedCallback<Args extends unknown[]> = {
  * A pending call is dropped on unmount.
  *
  * @param callback - The function to run; the latest one is always used
- * @param delay - The pause to wait for in milliseconds
+ * @param delay - The pause to wait for in milliseconds; a new delay applies to
+ * the next call, and the pending one keeps its own
  * @returns A stable debounced function, with a `cancel` method
  *
  * @example
@@ -29,16 +30,18 @@ export function useDebouncedCallback<Args extends unknown[]>(
 ): DebouncedCallback<Args> {
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
+  const delayRef = useRef(delay);
+  delayRef.current = delay;
 
   const debounced = useMemo(() => {
     let id: ReturnType<typeof setTimeout> | undefined;
     const cancel = () => clearTimeout(id);
     const run = (...args: Args) => {
       cancel();
-      id = setTimeout(() => callbackRef.current(...args), delay);
+      id = setTimeout(() => callbackRef.current(...args), delayRef.current);
     };
     return Object.assign(run, { cancel });
-  }, [delay]);
+  }, []);
 
   useEffect(() => debounced.cancel, [debounced]);
 
