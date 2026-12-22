@@ -1,11 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useWebStorage } from './_useWebStorage';
 
 /**
  * Hook that syncs state with sessionStorage.
  * Handles serialization/deserialization automatically with JSON.
  * Falls back gracefully when sessionStorage is unavailable.
  *
- * @param key - The sessionStorage key
+ * @param key - The sessionStorage key; its value is read again when it changes
  * @param initialValue - The initial value if nothing is stored
  * @returns A tuple of [storedValue, setValue, removeValue]
  *
@@ -26,41 +26,5 @@ export function useSessionStorage<T>(
   key: string,
   initialValue: T,
 ): [T, (value: T | ((prev: T) => T)) => void, () => void] {
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    if (typeof window === 'undefined') {
-      return initialValue;
-    }
-    try {
-      const item = window.sessionStorage.getItem(key);
-      return item !== null ? (JSON.parse(item) as T) : initialValue;
-    } catch {
-      return initialValue;
-    }
-  });
-
-  const setValue = useCallback(
-    (value: T | ((prev: T) => T)) => {
-      setStoredValue((prev) => {
-        const valueToStore = value instanceof Function ? value(prev) : value;
-        try {
-          window.sessionStorage.setItem(key, JSON.stringify(valueToStore));
-        } catch {
-          // sessionStorage may not be available
-        }
-        return valueToStore;
-      });
-    },
-    [key],
-  );
-
-  const removeValue = useCallback(() => {
-    try {
-      window.sessionStorage.removeItem(key);
-    } catch {
-      // sessionStorage may not be available
-    }
-    setStoredValue(initialValue);
-  }, [key, initialValue]);
-
-  return [storedValue, setValue, removeValue];
+  return useWebStorage('sessionStorage', key, initialValue);
 }

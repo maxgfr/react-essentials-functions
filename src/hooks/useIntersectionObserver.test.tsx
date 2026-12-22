@@ -1,4 +1,4 @@
-import { renderHook, act } from '@testing-library/react';
+import { render, renderHook, act } from '@testing-library/react';
 import { useIntersectionObserver } from './useIntersectionObserver';
 
 describe('useIntersectionObserver', () => {
@@ -168,5 +168,43 @@ describe('useIntersectionObserver', () => {
     });
 
     expect(observeMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useIntersectionObserver with real rendering', () => {
+  type Entries = Partial<IntersectionObserverEntry>[];
+  let notify: (entries: Entries) => void;
+  const create = jest.fn((callback: (entries: Entries) => void) => {
+    notify = callback;
+    return { observe: jest.fn(), disconnect: jest.fn(), unobserve: jest.fn() };
+  });
+
+  beforeEach(() => {
+    create.mockClear();
+    (global as Record<string, unknown>).IntersectionObserver = create;
+  });
+
+  afterEach(() => {
+    delete (global as Record<string, unknown>).IntersectionObserver;
+  });
+
+  function Box() {
+    const { ref, isIntersecting } = useIntersectionObserver({
+      threshold: [0, 0.5, 1],
+    });
+    return <div ref={ref}>{isIntersecting ? 'in' : 'out'}</div>;
+  }
+
+  it('should keep one observer when the thresholds are an inline array', () => {
+    render(<Box />);
+    act(() => notify([{ isIntersecting: true }]));
+    act(() => notify([{ isIntersecting: false }]));
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('should use the latest of several queued entries', () => {
+    const { container } = render(<Box />);
+    act(() => notify([{ isIntersecting: false }, { isIntersecting: true }]));
+    expect(container).toHaveTextContent('in');
   });
 });

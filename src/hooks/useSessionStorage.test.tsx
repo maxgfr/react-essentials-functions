@@ -117,3 +117,35 @@ describe('useSessionStorage', () => {
     mockSetItem.mockRestore();
   });
 });
+
+describe('useSessionStorage when the key changes', () => {
+  beforeEach(() => window.sessionStorage.clear());
+
+  it('should read the value of the new key', () => {
+    window.sessionStorage.setItem('user-1', '"Alice"');
+    window.sessionStorage.setItem('user-2', '"Bob"');
+    const { result, rerender } = renderHook(
+      ({ id }) => useSessionStorage(`user-${id}`, 'nobody'),
+      { initialProps: { id: 1 } },
+    );
+    expect(result.current[0]).toBe('Alice');
+    rerender({ id: 2 });
+    expect(result.current[0]).toBe('Bob');
+    rerender({ id: 3 });
+    expect(result.current[0]).toBe('nobody');
+  });
+
+  it('should update from the value of the new key', () => {
+    window.sessionStorage.setItem('b', '10');
+    const { result, rerender } = renderHook(
+      ({ key }) => useSessionStorage(key, 0),
+      { initialProps: { key: 'a' } },
+    );
+    act(() => result.current[1](1));
+    rerender({ key: 'b' });
+    act(() => result.current[1]((prev) => prev + 1));
+    expect(result.current[0]).toBe(11);
+    expect(window.sessionStorage.getItem('a')).toBe('1');
+    expect(window.sessionStorage.getItem('b')).toBe('11');
+  });
+});

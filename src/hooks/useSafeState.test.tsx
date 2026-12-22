@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useSafeState } from './useSafeState';
 
@@ -52,5 +53,15 @@ describe('useSafeState', () => {
     });
 
     expect(result.current[0]).toEqual({ name: 'updated' });
+  });
+});
+
+describe('useSafeState in Strict Mode', () => {
+  it('should still update the state', () => {
+    const { result } = renderHook(() => useSafeState(0), {
+      wrapper: StrictMode,
+    });
+    act(() => result.current[1](1));
+    expect(result.current[0]).toBe(1);
   });
 });

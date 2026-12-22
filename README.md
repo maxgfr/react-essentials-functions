@@ -54,7 +54,7 @@ npm install react-essentials-functions
 Hook that detects clicks outside of a referenced element. Useful for closing dropdowns, modals, and popovers. Listens for both `mousedown` and `touchstart` events.
 
 **Parameters:**
-- `ref: RefObject<HTMLElement>` - React ref to the element to monitor
+- `ref: RefObject<HTMLElement | null>` - React ref to the element to monitor
 - `handler: (event: MouseEvent | TouchEvent) => void` - Callback fired when a click outside is detected
 
 **Returns:**
@@ -208,7 +208,7 @@ function SearchComponent() {
 Hook to get the dimensions of a DOM element. Uses `ResizeObserver` for optimal performance with a fallback to window events for older browsers.
 
 **Parameters:**
-- `targetRef: RefObject<HTMLElement>` - React ref to the element to measure
+- `targetRef: RefObject<HTMLElement | null>` - React ref to the element to measure
 
 **Returns:**
 - `Dimensions` - Object containing `width` and `height` of the element
@@ -815,7 +815,7 @@ Hook to dynamically load external scripts with status tracking and callback supp
 **Side effects:**
 - Appends a `<script>` tag to `document.body`
 - Removes the script tag on unmount (unless `removeOnUnmount: false`)
-- Detects and reuses already-loaded scripts
+- Reuses a script already on the page: follows it while it loads, and takes its status at once when the hook loaded it before (`onLoad` and `onError` are then not called)
 
 **Example:**
 ```tsx
@@ -1073,7 +1073,7 @@ Component that conditionally wraps its children with a wrapper component based o
 
 **Props:**
 - `condition: boolean` - Whether to wrap the children
-- `wrapper: (children: React.ReactNode) => JSX.Element` - Function that returns the wrapper element
+- `wrapper: (children: React.ReactNode) => React.ReactElement` - Function that returns the wrapper element
 - `children: React.ReactNode` - Children to wrap
 
 **Example:**

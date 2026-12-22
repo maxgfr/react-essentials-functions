@@ -91,3 +91,18 @@ describe('useHover', () => {
     expect(result.current.isHovered).toBe(false);
   });
 });
+
+describe('useHover when the element goes away', () => {
+  it('should not stay hovered', () => {
+    const { result } = renderHook(() => useHover<HTMLDivElement>());
+    const node = document.createElement('div');
+    act(() => result.current.ref(node));
+    act(() => {
+      node.dispatchEvent(new MouseEvent('mouseenter'));
+    });
+    expect(result.current.isHovered).toBe(true);
+
+    act(() => result.current.ref(null));
+    expect(result.current.isHovered).toBe(false);
+  });
+});

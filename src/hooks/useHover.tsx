@@ -50,6 +50,10 @@ export function useHover<
         'mouseleave',
         handlersRef.current.leave,
       );
+      // An element that goes away under the pointer never fires mouseleave
+      if (nodeRef.current !== node) {
+        setIsHovered(false);
+      }
     }
 
     nodeRef.current = node;

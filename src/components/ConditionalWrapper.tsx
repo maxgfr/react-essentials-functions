@@ -2,7 +2,7 @@ import * as React from 'react';
 
 export type ConditionalWrapperProps = {
   condition: boolean;
-  wrapper: (children: React.ReactNode) => JSX.Element;
+  wrapper: (children: React.ReactNode) => React.ReactElement;
   children: React.ReactNode;
 };
 
@@ -27,5 +27,5 @@ export const ConditionalWrapper = ({
   condition,
   wrapper,
   children,
-}: ConditionalWrapperProps): JSX.Element =>
+}: ConditionalWrapperProps): React.ReactElement =>
   condition ? wrapper(children) : <>{children}</>;

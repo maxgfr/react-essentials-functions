@@ -9,6 +9,8 @@ export function useSafeState<T = unknown>(
   const [state, setState] = useState<T>(initialValue);
 
   useEffect(() => {
+    // Strict Mode mounts, unmounts and mounts again with the same refs
+    isMounted.current = true;
     return () => {
       isMounted.current = false;
     };

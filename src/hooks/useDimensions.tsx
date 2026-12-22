@@ -30,7 +30,9 @@ export type Dimensions = {
  * );
  * ```
  */
-export function useDimensions(targetRef: RefObject<HTMLElement>): Dimensions {
+export function useDimensions(
+  targetRef: RefObject<HTMLElement | null>,
+): Dimensions {
   const getDimensions = useCallback((): Dimensions => {
     return {
       width: targetRef.current ? targetRef.current.offsetWidth : 0,

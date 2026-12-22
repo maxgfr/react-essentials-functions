@@ -63,6 +63,12 @@ export function useIntersectionObserver(
   const nodeRef = useRef<Element | null>(null);
   const frozenRef = useRef(false);
 
+  // An inline array is a new one on every render: compare its content, or each
+  // render would create an observer, whose first entry triggers a new render
+  const thresholdRef = useRef(threshold);
+  thresholdRef.current = threshold;
+  const thresholdKey = String(threshold);
+
   const cleanup = useCallback(() => {
     if (observerRef.current) {
       observerRef.current.disconnect();
@@ -82,19 +88,22 @@ export function useIntersectionObserver(
     }
 
     const observer = new IntersectionObserver(
-      ([observerEntry]) => {
+      (entries) => {
+        // Entries are queued in order: the last one is the current state
+        const observerEntry = entries[entries.length - 1];
         setEntry(observerEntry);
         if (freezeOnceVisible && observerEntry.isIntersecting) {
           frozenRef.current = true;
           observer.disconnect();
         }
       },
-      { threshold, root, rootMargin },
+      { threshold: thresholdRef.current, root, rootMargin },
     );
 
     observer.observe(nodeRef.current);
     observerRef.current = observer;
-  }, [threshold, root, rootMargin, freezeOnceVisible, cleanup]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thresholdKey, root, rootMargin, freezeOnceVisible, cleanup]);
 
   const ref = useCallback(
     (node: Element | null) => {

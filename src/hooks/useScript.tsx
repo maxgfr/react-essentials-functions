@@ -17,6 +17,18 @@ export type UseScriptOptions = {
   removeOnUnmount?: boolean;
 };
 
+// A script element does not tell whether it has loaded: remember it
+const settled = new WeakMap<HTMLScriptElement, 'ready' | 'error'>();
+
+function getStatus(script: HTMLScriptElement): 'ready' | 'error' | undefined {
+  // Only old versions of Internet Explorer and some loaders set readyState
+  const { readyState } = script as unknown as { readyState?: string };
+  if (readyState === 'complete' || readyState === 'loaded') {
+    return 'ready';
+  }
+  return settled.get(script);
+}
+
 /**
  * Hook to dynamically load external scripts.
  * Returns the loading status of the script.
@@ -56,21 +68,15 @@ export function useScript(
       (s) => s.src === url || s.getAttribute('src') === url,
     );
 
-    if (existingScript) {
-      const isLoaded =
-        (existingScript as unknown as { readyState?: string }).readyState ===
-          'complete' ||
-        (existingScript as unknown as { readyState?: string }).readyState ===
-          'loaded';
-      setStatus(isLoaded ? 'ready' : 'loading');
+    const knownStatus = existingScript && getStatus(existingScript);
+    if (knownStatus) {
+      setStatus(knownStatus);
       return;
     }
 
     setStatus('loading');
 
-    const script = document.createElement('script');
-    script.src = url;
-    script.async = true;
+    const script = existingScript ?? document.createElement('script');
 
     const handleLoad = () => {
       setStatus('ready');
@@ -85,13 +91,20 @@ export function useScript(
     script.addEventListener('load', handleLoad);
     script.addEventListener('error', handleError);
 
-    document.body.appendChild(script);
+    if (!existingScript) {
+      script.src = url;
+      script.async = true;
+      // Not removed with the component: the next one needs the outcome
+      script.addEventListener('load', () => settled.set(script, 'ready'));
+      script.addEventListener('error', () => settled.set(script, 'error'));
+      document.body.appendChild(script);
+    }
 
     return () => {
       script.removeEventListener('load', handleLoad);
       script.removeEventListener('error', handleError);
 
-      if (removeOnUnmount && script.parentNode) {
+      if (!existingScript && removeOnUnmount && script.parentNode) {
         script.parentNode.removeChild(script);
       }
     };

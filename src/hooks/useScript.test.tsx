@@ -157,3 +157,53 @@ describe('useScript', () => {
     expect(result.current).toBe('ready');
   });
 });
+
+describe('useScript with a shared script', () => {
+  const url = 'https://example.com/shared.js';
+  const fire = (type: string) =>
+    act(() => {
+      document
+        .querySelector(`script[src="${url}"]`)
+        ?.dispatchEvent(new Event(type));
+    });
+
+  afterEach(() => {
+    document.querySelectorAll('script').forEach((script) => script.remove());
+  });
+
+  it('should tell every component when the script loads', () => {
+    const onLoad = jest.fn();
+    const first = renderHook(() => useScript(url));
+    const second = renderHook(() => useScript(url, { onLoad }));
+    expect(document.querySelectorAll('script')).toHaveLength(1);
+    expect(second.result.current).toBe('loading');
+
+    fire('load');
+    expect(first.result.current).toBe('ready');
+    expect(second.result.current).toBe('ready');
+    expect(onLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it('should be ready at once for a component mounted after the load', () => {
+    renderHook(() => useScript(url));
+    fire('load');
+    expect(renderHook(() => useScript(url)).result.current).toBe('ready');
+  });
+
+  it('should remember the outcome of a script kept after unmount', () => {
+    const { unmount } = renderHook(() =>
+      useScript(url, { removeOnUnmount: false }),
+    );
+    unmount();
+    fire('error');
+    expect(renderHook(() => useScript(url)).result.current).toBe('error');
+  });
+
+  it('should not remove a script that it did not add', () => {
+    const script = document.createElement('script');
+    script.src = url;
+    document.body.appendChild(script);
+    renderHook(() => useScript(url)).unmount();
+    expect(document.body.contains(script)).toBe(true);
+  });
+});
