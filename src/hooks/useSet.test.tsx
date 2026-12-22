@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useSet } from './useSet';
 
@@ -107,4 +108,24 @@ describe('useSet', () => {
     expect(result.current.has(4)).toBe(true);
     expect(result.current.size).toBe(3);
   });
+
+  it.each([undefined, StrictMode])(
+    'should reset to the items of an iterator (wrapper: %p)',
+    (wrapper) => {
+      const initial = new Set(['a']).values();
+      const { result } = renderHook(() => useSet(initial), { wrapper });
+      expect(result.current.size).toBe(1);
+      act(() => result.current.clear());
+      expect(result.current.size).toBe(0);
+      // Twice in one batch: the second one must not find it empty
+      act(() => {
+        result.current.reset();
+        result.current.reset();
+      });
+      expect(result.current.has('a')).toBe(true);
+      act(() => result.current.add('b'));
+      act(() => result.current.reset());
+      expect(result.current.size).toBe(1);
+    },
+  );
 });

@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useMap } from './useMap';
 
@@ -99,4 +100,24 @@ describe('useMap', () => {
     expect(result.current.get('a')).toBe(1);
     expect(result.current.get('b')).toBe(2);
   });
+
+  it.each([undefined, StrictMode])(
+    'should reset to the items of an iterator (wrapper: %p)',
+    (wrapper) => {
+      const initial = new Map([['a', 1]]).entries();
+      const { result } = renderHook(() => useMap(initial), { wrapper });
+      expect(result.current.size).toBe(1);
+      act(() => result.current.clear());
+      expect(result.current.size).toBe(0);
+      // Twice in one batch: the second one must not find it empty
+      act(() => {
+        result.current.reset();
+        result.current.reset();
+      });
+      expect(result.current.has('a')).toBe(true);
+      act(() => result.current.set('b', 2));
+      act(() => result.current.reset());
+      expect(result.current.size).toBe(1);
+    },
+  );
 });

@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { initialItems } from './_initialItems';
 
 /**
  * Return type for the useMap hook.
@@ -50,7 +51,9 @@ export type UseMapReturn<K, V> = {
 export function useMap<K, V>(
   initialEntries?: Iterable<[K, V]>,
 ): UseMapReturn<K, V> {
-  const [map, setMap] = useState(() => new Map<K, V>(initialEntries));
+  const [map, setMap] = useState(
+    () => new Map<K, V>(initialItems(initialEntries)),
+  );
 
   const set = useCallback((key: K, value: V) => {
     setMap((prev) => {
@@ -77,7 +80,7 @@ export function useMap<K, V>(
   }, []);
 
   const reset = useCallback(() => {
-    setMap(new Map<K, V>(initialEntries));
+    setMap(new Map<K, V>(initialItems(initialEntries)));
   }, [initialEntries]);
 
   return { map, set, remove, has, get, clear, reset, size: map.size };

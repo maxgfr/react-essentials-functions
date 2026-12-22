@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { initialItems } from './_initialItems';
 
 /**
  * Return type for the useSet hook.
@@ -44,7 +45,7 @@ export type UseSetReturn<T> = {
  * ```
  */
 export function useSet<T>(initialValues?: Iterable<T>): UseSetReturn<T> {
-  const [set, setSet] = useState(() => new Set<T>(initialValues));
+  const [set, setSet] = useState(() => new Set<T>(initialItems(initialValues)));
 
   const add = useCallback((value: T) => {
     setSet((prev) => {
@@ -81,7 +82,7 @@ export function useSet<T>(initialValues?: Iterable<T>): UseSetReturn<T> {
   }, []);
 
   const reset = useCallback(() => {
-    setSet(new Set<T>(initialValues));
+    setSet(new Set<T>(initialItems(initialValues)));
   }, [initialValues]);
 
   return { set, add, remove, toggle, has, clear, reset, size: set.size };
