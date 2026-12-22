@@ -20,13 +20,13 @@ import { useState, useEffect, useRef } from 'react';
  * ```
  */
 export function useThrottle<T>(value: T, interval: number): T {
-  const [throttledValue, setThrottledValue] = useState<T>(value);
+  const [throttledValue, setThrottledValue] = useState<T>(() => value);
   const lastUpdateRef = useRef(0);
 
   useEffect(() => {
     const update = () => {
       lastUpdateRef.current = Date.now();
-      setThrottledValue(value);
+      setThrottledValue(() => value);
     };
 
     const remaining = lastUpdateRef.current + interval - Date.now();

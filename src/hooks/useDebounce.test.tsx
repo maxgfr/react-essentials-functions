@@ -106,4 +106,21 @@ describe('useDebounce', () => {
 
     expect(result.current).toBe('world');
   });
+
+  it('should pass a function on without calling it', () => {
+    const first = jest.fn(() => 'executed');
+    const second = jest.fn(() => 'executed');
+    const { result, rerender } = renderHook(
+      ({ value }) => useDebounce(value, 100),
+      { initialProps: { value: first } },
+    );
+    expect(result.current).toBe(first);
+    rerender({ value: second });
+    act(() => {
+      jest.advanceTimersByTime(100);
+    });
+    expect(result.current).toBe(second);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+  });
 });

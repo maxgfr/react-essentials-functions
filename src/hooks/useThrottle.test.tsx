@@ -48,4 +48,19 @@ describe('useThrottle', () => {
     unmount();
     expect(jest.getTimerCount()).toBe(0);
   });
+
+  it('should pass a function on without calling it', () => {
+    const first = jest.fn(() => 'executed');
+    const second = jest.fn(() => 'executed');
+    const { result, rerender } = renderHook(
+      ({ value }) => useThrottle(value, 100),
+      { initialProps: { value: first } },
+    );
+    expect(result.current).toBe(first);
+    rerender({ value: second });
+    wait(100);
+    expect(result.current).toBe(second);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+  });
 });
