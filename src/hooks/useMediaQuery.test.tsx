@@ -81,4 +81,23 @@ describe('useMediaQuery', () => {
     rerender({ query: '(min-width: 1024px)' });
     expect(result.current).toBe(false);
   });
+
+  it('should never answer for the previous query, not even for one render', () => {
+    mediaQueryMatches.set('(min-width: 768px)', true);
+    const answers: [string, boolean][] = [];
+
+    const { rerender } = renderHook(
+      ({ query }) => {
+        answers.push([query, useMediaQuery(query)]);
+      },
+      { initialProps: { query: '(min-width: 768px)' } },
+    );
+    expect(answers).toEqual([['(min-width: 768px)', true]]);
+
+    answers.length = 0;
+    rerender({ query: '(min-width: 1024px)' });
+    expect(new Set(answers.map(([, matches]) => matches))).toEqual(
+      new Set([false]),
+    );
+  });
 });

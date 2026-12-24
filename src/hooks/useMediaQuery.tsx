@@ -1,5 +1,12 @@
 import { useState, useEffect } from 'react';
 
+function readQuery(query: string): { query: string; matches: boolean } {
+  return {
+    query,
+    matches: typeof window !== 'undefined' && window.matchMedia(query).matches,
+  };
+}
+
 /**
  * Hook that tracks whether a CSS media query matches.
  * Listens for changes and updates automatically.
@@ -17,12 +24,13 @@ import { useState, useEffect } from 'react';
  * ```
  */
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState<boolean>(() => {
-    if (typeof window === 'undefined') {
-      return false;
-    }
-    return window.matchMedia(query).matches;
-  });
+  const [stored, setStored] = useState(() => readQuery(query));
+
+  // The answer to another query is not kept, not even for one render
+  const answer = stored.query === query ? stored : readQuery(query);
+  if (answer !== stored) {
+    setStored(answer);
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -30,10 +38,16 @@ export function useMediaQuery(query: string): boolean {
     }
 
     const mediaQuery = window.matchMedia(query);
-    setMatches(mediaQuery.matches);
+    const update = (matches: boolean) =>
+      setStored((former) =>
+        former.query === query && former.matches === matches
+          ? former
+          : { query, matches },
+      );
+    update(mediaQuery.matches);
 
     const handleChange = (event: MediaQueryListEvent) => {
-      setMatches(event.matches);
+      update(event.matches);
     };
 
     mediaQuery.addEventListener('change', handleChange);
@@ -43,5 +57,5 @@ export function useMediaQuery(query: string): boolean {
     };
   }, [query]);
 
-  return matches;
+  return answer.matches;
 }
