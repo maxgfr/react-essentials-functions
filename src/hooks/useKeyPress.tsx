@@ -36,7 +36,11 @@ export function useKeyPress(
   options?: UseKeyPressOptions,
 ): void {
   const handlerRef = useRef(handler);
-  handlerRef.current = handler;
+
+  // Not during the render: React may drop it, and its handler with it
+  useEffect(() => {
+    handlerRef.current = handler;
+  });
 
   const { event = 'keydown', target } = options ?? {};
 

@@ -29,9 +29,13 @@ export function useDebouncedCallback<Args extends unknown[]>(
   delay: number,
 ): DebouncedCallback<Args> {
   const callbackRef = useRef(callback);
-  callbackRef.current = callback;
   const delayRef = useRef(delay);
-  delayRef.current = delay;
+
+  // Not during the render: React may drop it, and its callback with it
+  useEffect(() => {
+    callbackRef.current = callback;
+    delayRef.current = delay;
+  });
 
   const debounced = useMemo(() => {
     let id: ReturnType<typeof setTimeout> | undefined;

@@ -21,7 +21,11 @@ import { useEffect, useRef } from 'react';
  */
 export function useTimeout(callback: () => void, delay: number | null): void {
   const callbackRef = useRef(callback);
-  callbackRef.current = callback;
+
+  // Not during the render: React may drop it, and its callback with it
+  useEffect(() => {
+    callbackRef.current = callback;
+  });
 
   useEffect(() => {
     if (delay === null) return;

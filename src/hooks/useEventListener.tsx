@@ -28,7 +28,11 @@ export function useEventListener<K extends keyof WindowEventMap>(
   options?: boolean | AddEventListenerOptions,
 ): void {
   const handlerRef = useRef(handler);
-  handlerRef.current = handler;
+
+  // Not during the render: React may drop it, and its handler with it
+  useEffect(() => {
+    handlerRef.current = handler;
+  });
 
   useEffect(() => {
     const eventTarget =
