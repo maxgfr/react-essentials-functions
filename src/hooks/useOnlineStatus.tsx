@@ -19,7 +19,8 @@ import { useState, useEffect } from 'react';
  */
 export function useOnlineStatus(): boolean {
   const [isOnline, setIsOnline] = useState<boolean>(() => {
-    if (typeof navigator === 'undefined') {
+    // Node has a navigator too since version 21, without onLine
+    if (typeof navigator === 'undefined' || navigator.onLine === undefined) {
       return true;
     }
     return navigator.onLine;
