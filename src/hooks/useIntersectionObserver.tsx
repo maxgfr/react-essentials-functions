@@ -79,6 +79,10 @@ export function useIntersectionObserver(
   const observe = useCallback(() => {
     cleanup();
 
+    if (!freezeOnceVisible) {
+      frozenRef.current = false;
+    }
+
     if (
       typeof IntersectionObserver === 'undefined' ||
       !nodeRef.current ||

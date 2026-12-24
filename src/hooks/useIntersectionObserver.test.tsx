@@ -269,4 +269,14 @@ describe('useIntersectionObserver with real rendering', () => {
     expect(container).toHaveTextContent('in');
     expect(active.size).toBe(0);
   });
+
+  it('should observe again when the freeze is turned off', () => {
+    const { container, rerender } = render(<Lazy freeze />);
+    act(() => notify([{ isIntersecting: true }]));
+    expect(active.size).toBe(0);
+    rerender(<Lazy freeze={false} />);
+    expect(active.size).toBe(1);
+    act(() => notify([{ isIntersecting: false }]));
+    expect(container).toHaveTextContent('out');
+  });
 });
