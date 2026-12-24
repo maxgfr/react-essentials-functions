@@ -52,9 +52,6 @@ export function useClipboard(options?: {
 
   const copy = useCallback(
     async (text: string) => {
-      if (timeoutRef.current !== null) {
-        clearTimeout(timeoutRef.current);
-      }
       // Copies may settle out of order, or after unmount: only the latest counts
       const attempt = ++attemptRef.current;
 
@@ -64,6 +61,11 @@ export function useClipboard(options?: {
         }
         await navigator.clipboard.writeText(text);
         if (attempt !== attemptRef.current) return;
+        // Only now: this copy may have waited for a permission, and `copied`
+        // had to reset on time for the previous one
+        if (timeoutRef.current !== null) {
+          clearTimeout(timeoutRef.current);
+        }
         setCopied(true);
         setError(null);
         timeoutRef.current = setTimeout(() => {

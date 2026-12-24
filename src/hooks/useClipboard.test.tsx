@@ -223,4 +223,21 @@ describe('useClipboard', () => {
       expect(result.current.copied).toBe(false);
     });
   });
+
+  it('should reset copied on time while the next copy is pending', async () => {
+    const { result } = renderHook(() => useClipboard({ resetDelay: 100 }));
+    await act(async () => {
+      await result.current.copy('first');
+    });
+    writeTextMock.mockReturnValue(new Promise(() => {}));
+    act(() => {
+      jest.advanceTimersByTime(50);
+      void result.current.copy('second');
+    });
+    expect(result.current.copied).toBe(true);
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    expect(result.current.copied).toBe(false);
+  });
 });
