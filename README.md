@@ -417,7 +417,7 @@ Hook that observes whether a DOM element is visible in the viewport using the In
 **Returns:**
 - `UseIntersectionObserverReturn` - Object containing:
   - `ref: (node: Element | null) => void` - Callback ref to attach to the element
-  - `entry: IntersectionObserverEntry | null` - The latest observer entry
+  - `entry: IntersectionObserverEntry | null` - The latest observer entry, or `null` when the element is gone (unless frozen)
   - `isIntersecting: boolean` - Whether the element is currently intersecting
 
 **Side effects:**

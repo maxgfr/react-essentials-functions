@@ -279,4 +279,29 @@ describe('useIntersectionObserver with real rendering', () => {
     act(() => notify([{ isIntersecting: false }]));
     expect(container).toHaveTextContent('out');
   });
+
+  it('should not stay visible after the element is gone', () => {
+    function Sentinel({ more, freeze }: { more: boolean; freeze?: boolean }) {
+      const { ref, isIntersecting } = useIntersectionObserver({
+        freezeOnceVisible: freeze,
+      });
+      return (
+        <>
+          {more && <i ref={ref} />}
+          {isIntersecting ? 'in' : 'out'}
+        </>
+      );
+    }
+    const { container, rerender } = render(<Sentinel more />);
+    act(() => notify([{ isIntersecting: true }]));
+    expect(container).toHaveTextContent('in');
+    rerender(<Sentinel more={false} />);
+    expect(container).toHaveTextContent('out');
+
+    // A freeze keeps the entry it stopped on
+    const frozen = render(<Sentinel more freeze />);
+    act(() => notify([{ isIntersecting: true }]));
+    frozen.rerender(<Sentinel more={false} freeze />);
+    expect(frozen.container).toHaveTextContent('in');
+  });
 });

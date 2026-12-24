@@ -112,16 +112,21 @@ export function useIntersectionObserver(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thresholdKey, root, rootMargin, freezeOnceVisible, cleanup]);
 
+  const observeRef = useRef(observe);
+  observeRef.current = observe;
+
   const ref = useCallback(
     (node: Element | null) => {
       nodeRef.current = node;
       observe();
+      // The element is gone, and its observer will not say so. With another
+      // `observe`, only the options changed: the new ref gets the element next
+      if (!node && !frozenRef.current && observeRef.current === observe) {
+        setEntry(null);
+      }
     },
     [observe],
   );
-
-  const observeRef = useRef(observe);
-  observeRef.current = observe;
 
   useEffect(() => {
     // Strict Mode runs the cleanup, then this effect again, and React 18 does
