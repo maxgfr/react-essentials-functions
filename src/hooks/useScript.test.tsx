@@ -287,4 +287,22 @@ describe('useScript with a shared script', () => {
     unmount();
     expect(tags()).toBe(0);
   });
+
+  it('should not report the outcome of the previous url', () => {
+    const seen: string[] = [];
+    const { rerender } = renderHook(
+      ({ url }) => {
+        const status = useScript(url);
+        seen.push(`${url} ${status}`);
+      },
+      { initialProps: { url: 'https://example.com/a.js' } },
+    );
+    act(() => {
+      document.querySelector('script')?.dispatchEvent(new Event('load'));
+    });
+    expect(seen).toContain('https://example.com/a.js ready');
+    rerender({ url: 'https://example.com/b.js' });
+    expect(seen).not.toContain('https://example.com/b.js ready');
+    expect(seen[seen.length - 1]).toBe('https://example.com/b.js loading');
+  });
 });

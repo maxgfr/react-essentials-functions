@@ -80,7 +80,10 @@ export function useScript(
 ): UseScriptStatus {
   const { onLoad, onError, removeOnUnmount = true } = options;
 
-  const [status, setStatus] = useState<UseScriptStatus>('idle');
+  const [state, setState] = useState<{ url: string; status: UseScriptStatus }>({
+    url,
+    status: 'idle',
+  });
   const optionsRef = useRef({ onLoad, onError, removeOnUnmount });
 
   // Keep the options up to date
@@ -89,6 +92,8 @@ export function useScript(
   }, [onLoad, onError, removeOnUnmount]);
 
   useEffect(() => {
+    const setStatus = (status: UseScriptStatus) => setState({ url, status });
+
     // Find existing script safely (avoid CSS selector injection)
     const existingScript = Array.from(document.querySelectorAll('script')).find(
       (s) => s.src === url || s.getAttribute('src') === url,
@@ -137,5 +142,6 @@ export function useScript(
     };
   }, [url]);
 
-  return status;
+  // The state may still be the one of the previous url
+  return state.url === url ? state.status : 'idle';
 }
