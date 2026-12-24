@@ -95,11 +95,14 @@ export function useScript(
     const setStatus = (status: UseScriptStatus) => setState({ url, status });
 
     // Find existing script safely (avoid CSS selector injection)
+    // The src property is the full URL, whichever way each one is written
+    const newScript = document.createElement('script');
+    newScript.src = url;
     const existingScript = Array.from(document.querySelectorAll('script')).find(
-      (s) => s.src === url || s.getAttribute('src') === url,
+      (s) => s.src === newScript.src || s.getAttribute('src') === url,
     );
 
-    const script = existingScript ?? document.createElement('script');
+    const script = existingScript ?? newScript;
     const shared = share(script, !existingScript);
     shared.users++;
 
@@ -123,7 +126,6 @@ export function useScript(
     }
 
     if (!existingScript) {
-      script.src = url;
       script.async = true;
       document.body.appendChild(script);
     }

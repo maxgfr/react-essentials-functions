@@ -305,4 +305,10 @@ describe('useScript with a shared script', () => {
     expect(seen).not.toContain('https://example.com/b.js ready');
     expect(seen[seen.length - 1]).toBe('https://example.com/b.js loading');
   });
+
+  it('should share a script asked for by a relative and a full url', () => {
+    renderHook(() => useScript(`${location.origin}/sdk.js`));
+    renderHook(() => useScript('/sdk.js'));
+    expect(document.querySelectorAll('script')).toHaveLength(1);
+  });
 });
